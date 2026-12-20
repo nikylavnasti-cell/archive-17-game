@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Эхо забытого</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #090b12;
+    color: #eee9e5;
+    font-family: Georgia, serif;
+}
+
+header {
+    padding: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #34313c;
+    background: #11121b;
+}
+
+.logo {
+    letter-spacing: 4px;
+    color: #c6a9a0;
+    font-size: 19px;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.menu-btn {
+    background: transparent;
+    border: 1px solid #66515c;
+    color: #e8d8d5;
+    padding: 9px 14px;
+}
+
+main {
+    max-width: 1000px;
+    margin: 30px auto;
+    padding: 15px;
+}
+
+.scene {
+    min-height: 370px;
+    background:
+    linear-gradient(#090b1270,#090b12d9),
+    url("https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=1400")
+    center/cover;
+    display: flex;
+    align-items: flex-end;
+    padding: 30px;
+    border: 1px solid #403440;
+}
+
+.scene-label {
+    color: #c5a5a3;
+    letter-spacing: 3px;
+    font-size: 12px;
+}
+
+.dialogue {
+    background: #15151f;
+    border: 1px solid #49404a;
+    padding: 25px;
+    margin-top: 15px;
+}
+
+.character {
+    color: #cba7a7;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.story {
+    line-height: 1.8;
+    font-size: 17px;
+    min-height: 75px;
+}
+
+.choices {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.choice {
+    padding: 15px;
+    background: #20202b;
+    border: 1px solid #68525e;
+    color: #eee9e5;
+    text-align: left;
+    transition: .2s;
+}
+
+.choice:hover {
+    background: #40303c;
+    border-color: #c49a9c;
+}
+
+.panel {
+    display: none;
+    background: #15151f;
+    padding: 20px;
+    margin-top: 20px;
+    border: 1px solid #49404a;
+}
+
+.panel h2 {
+    color: #cba7a7;
+}
+
+.item {
+    padding: 12px;
+    border-bottom: 1px solid #403440;
+}
+
+footer {
+    text-align: center;
+    color: #77717d;
+    padding: 30px;
+    font-size: 12px;
+}
+
+@media(max-width:600px) {
+    .scene { min-height: 250px; }
+    .story { font-size: 15px; }
+    header { flex-wrap: wrap; gap: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">ЭХО ЗАБЫТОГО</div>
+    <div>
+        <button class="menu-btn" onclick="showPanel('journal')">
+            ДНЕВНИК
+        </button>
+        <button class="menu-btn" onclick="showPanel('relations')">
+            СВЯЗИ
+        </button>
+    </div>
+</header>
+
+<main>
+
+    <div class="scene">
+        <div>
+            <div class="scene-label" id="location">
+                СЕВЕРНЫЙ КОМПЛЕКС
+            </div>
+            <h1 id="sceneTitle">Прибытие</h1>
+        </div>
+    </div>
+
+    <div class="dialogue">
+        <div class="character" id="speaker"></div>
+        <div class="story" id="text"></div>
+        <div class="choices" id="choices"></div>
+    </div>
+
+    <section class="panel" id="journal">
+        <h2>Дневник расследования</h2>
+        <div id="clues">Пока улик нет.</div>
+        <button class="menu-btn" onclick="closePanels()">Назад</button>
+    </section>
+
+    <section class="panel" id="relations">
+        <h2>Отношения с персонажами</h2>
+        <div id="relationsList"></div>
+        <button class="menu-btn" onclick="closePanels()">Назад</button>
+    </section>
+
+</main>
+
+<footer>
+    ЭХО ЗАБЫТОГО • ГЛАВА 1
+</footer>
+
+<script>
+
+const game = {
+    trust: {
+        "Бан Чан": 0,
+        "Хан": 0,
+        "Ли Ноу": 0
+    },
+    clues: [],
+    current: "start"
+};
+
+const story = {
+
+    start: {
+        location: "СЕВЕРНЫЙ КОМПЛЕКС",
+        title: "Прибытие",
+        speaker: "Рассказчик",
+        text: "Дождь не прекращался уже несколько часов. Машина остановилась перед огромным зданием. Ты проверила адрес на телефоне. Это точно то место, куда тебя пригласили.",
+        choices: [
+            {
+                text: "Осмотреть здание прежде, чем войти.",
+                next: "outside",
+                clue: "Старый символ на воротах"
+            },
+            {
+                text: "Сразу постучать в дверь.",
+                next: "door"
+            }
+        ]
+    },
+
+    outside: {
+        location: "ВХОД В КОМПЛЕКС",
+        title: "Незнакомый символ",
+        speaker: "Рассказчик",
+        text: "На металлических воротах выгравирован странный символ. Он напоминает круг с восемью линиями. Под ним виднеется почти стёртая надпись: «Восьмой никогда не уходит».",
+        choices: [
+            {
+                text: "Сфотографировать символ.",
+                next: "door",
+                clue: "Фотография символа"
+            }
+        ]
+    },
+
+    door: {
+        location: "ХОЛЛ",
+        title: "Новые знакомые",
+        speaker: "Бан Чан",
+        text: "— Ты всё-таки добралась. Мы уже начали думать, что ты передумала. Заходи, остальные уже внутри.",
+        choices: [
+            {
+                text: "Спросить, почему он так долго ждал.",
+                next: "chan1",
+                trust: {"Бан Чан": 1}
+            },
+            {
+                text: "Поинтересоваться, кто ещё находится в здании.",
+                next: "han1"
+            },
+            {
+                text: "Молча пройти внутрь и осмотреться.",
+                next: "room"
+            }
+        ]
+    },
+
+    chan1: {
+        location: "ХОЛЛ",
+        title: "Странное ожидание",
+        speaker: "Бан Чан",
+        text: "— Здесь иногда происходят странные вещи. Лучше не оставаться одной. И ещё кое-что... если ночью услышишь своё имя, не отвечай.",
+        choices: [
+            {
+                text: "Почему?",
+                next: "room",
+                clue: "Предупреждение Бан Чана"
+            },
+            {
+                text: "Сказать, что он пытается тебя напугать.",
+                next: "room"
+            }
+        ]
+    },
+
+    han1: {
+        location: "ХОЛЛ",
+        title: "Слишком много вопросов",
+        speaker: "Хан",
+        text: "— О, новенькая! Наконец-то. Я Хан. Только предупреждаю: если увидишь здесь что-то странное, сначала позови меня. Я обожаю загадки. Хотя иногда они обожают меня не меньше.",
+        choices: [
+            {
+                text: "Рассказать ему о символе на воротах.",
+                next: "room",
+                trust: {"Хан": 1},
+                clue: "Рассказ о символе"
+            },
+            {
+                text: "Спросить, давно ли он здесь.",
+                next: "room"
+            }
+        ]
+    },
+
+    room: {
+        location: "КОМНАТА ГЕРОИНИ",
+        title: "00:13",
+        speaker: "Рассказчик",
+        text: "Наконец ты остаёшься одна. На столе лежит старый телефон. Ты уверена, что его здесь не было. Экран внезапно загорается. Одно новое сообщение: «НЕ ДОВЕРЯЙ ТОМУ, КТО ПЕРВЫМ НАЗОВЁТ ТЕБЯ ПО ИМЕНИ».",
+        choices: [
+            {
+                text: "Открыть сообщение.",
+                next: "message",
+                clue: "Анонимное сообщение"
+            },
+            {
+                text: "Выйти и найти Бан Чана.",
+                next: "search",
+                trust: {"Бан Чан": 1}
+            }
+        ]
+    },
+
+    message: {
+        location: "КОМНАТА ГЕРОИНИ",
+        title: "Неизвестный отправитель",
+        speaker: "Рассказчик",
+        text: "Номер отправителя скрыт. Но самое странное — внизу сообщения появляется новая строка: «Я знаю, зачем ты приехала». Ты никогда никому не рассказывала настоящую причину своего приезда.",
+        choices: [
+            {
+                text: "Попытаться ответить.",
+                next: "chapterEnd"
+            },
+            {
+                text: "Сфотографировать сообщение и сохранить.",
+                next: "chapterEnd",
+                clue: "Снимок неизвестного сообщения"
+            }
+        ]
+    },
+
+    search: {
+        location: "КОРИДОР",
+        title: "Пустой коридор",
+        speaker: "Рассказчик",
+        text: "Коридор оказывается совершенно пустым. Но из комнаты напротив доносится тихий голос. Кто-то произносит твоё имя. Голос звучит так, будто человек стоит прямо за дверью.",
+        choices: [
+            {
+                text: "Постучать в дверь.",
+                next: "chapterEnd"
+            },
+            {
+                text: "Вернуться в комнату.",
+                next: "chapterEnd"
+            }
+        ]
+    },
+
+    chapterEnd: {
+        location: "СЕВЕРНЫЙ КОМПЛЕКС",
+        title: "Конец первой сцены",
+        speaker: "Рассказчик",
+        text: "Ты ещё не знаешь, что эта ночь изменит всё. Но одно становится очевидным: кто-то в этом здании уже давно ждал твоего появления.",
+        choices: [
+            {
+                text: "Посмотреть собранные улики.",
+                action: "journal"
+            }
+        ]
+    }
+
+};
+
+function render(id) {
+    game.current = id;
+    const scene = story[id];
+
+    document.getElementById("location").textContent = scene.location;
+    document.getElementById("sceneTitle").textContent = scene.title;
+    document.getElementById("speaker").textContent = scene.speaker;
+    document.getElementById("text").textContent = scene.text;
+
+    const container = document.getElementById("choices");
+    container.innerHTML = "";
+
+    scene.choices.forEach(choice => {
+        const button = document.createElement("button");
+        button.className = "choice";
+        button.textContent = choice.text;
+
+        button.onclick = () => {
+            if (choice.trust) {
+                Object.entries(choice.trust).forEach(([name, value]) => {
+                    game.trust[name] += value;
+                });
+            }
+
+            if (choice.clue && !game.clues.includes(choice.clue)) {
+                game.clues.push(choice.clue);
+            }
+
+            if (choice.action === "journal") {
+                showPanel("journal");
+            } else {
+                render(choice.next);
+            }
+        };
+
+        container.appendChild(button);
+    });
+}
+
+function showPanel(id) {
+    document.getElementById("journal").style.display = "none";
+    document.getElementById("relations").style.display = "none";
+    document.querySelector(".scene").style.display = "none";
+    document.querySelector(".dialogue").style.display = "none";
+
+    document.getElementById(id).style.display = "block";
+
+    if (id === "journal") {
+        document.getElementById("clues").innerHTML =
+            game.clues.length
+            ? game.clues.map(item =>
+                `<div class="item">${item}</div>`).join("")
+            : "Пока улик нет.";
+    }
+
+    if (id === "relations") {
+        document.getElementById("relationsList").innerHTML =
+            Object.entries(game.trust).map(([name, value]) =>
+                `<div class="item">${name}: ${value}</div>`
+            ).join("");
+    }
+}
+
+function closePanels() {
+    document.getElementById("journal").style.display = "none";
+    document.getElementById("relations").style.display = "none";
+    document.querySelector(".scene").style.display = "flex";
+    document.querySelector(".dialogue").style.display = "block";
+}
+
+render("start");
+
+</script>
+
+</body>
+</html>
